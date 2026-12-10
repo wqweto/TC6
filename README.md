@@ -1,5 +1,14 @@
 # TC6 (TwinClient 6) — SQLite for VB6 and TwinBasic
 
+> [!WARNING]
+> **This project is deprecated** and no longer maintained. Use
+> [OledbSqlite](https://github.com/wqweto/OledbSqlite) instead: an OLE DB
+> provider for SQLite that works through ADO. It is not a drop-in
+> replacement, code written against RC6's classes can start from the
+> wrapper classes in its
+> [contrib/RC6](https://github.com/wqweto/OledbSqlite/tree/main/contrib/RC6)
+> template.
+
 TC6 reimplements the SQLite subsystem of Olaf Schmidt's [vbRichClient6](https://vbrichclient.com)
 (RC6) as a plain VB6 ActiveX DLL, so no third-party binaries need to be
 shipped or registered: in source form the API declares bind to the
