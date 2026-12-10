@@ -236,11 +236,16 @@ the export table of the OS-supplied `C:\Windows\System32\winsqlite3.dll`
 (SQLite 3.x, **297** exports) and parsing the prototypes from
 [doc/sqlite3.h](doc/sqlite3.h).
 
-- **283** functions declared (`Public Declare … Lib "winsqlite3"`), later reduced
-  to 275 (StdCall-only). Each is named `stub_sqlite3_Xxx` with `Alias
-  "sqlite3_Xxx"` (originally `vbsqlite3_Xxx`, renamed) — the `stub_` prefix
-  avoids clashing with any real `sqlite3_*` symbol and keeps
-  call sites greppable, while the Alias binds to the true DLL export.
+- Each function is a `Private Declare Function sqlite3_Xxx
+  Lib "winsqlite3"` (StdCall-only) and a one-line `Public Function
+  stub_sqlite3_Xxx` wrapper over it, which is what the rest of the code calls.
+  **The wrappers are required for the static build**: VB6 does not route calls
+  to a `Declare` through the object of its module, so with the original
+  `Public Declare`s the swapped-in `sqlite3win32stubs.cobj` was linked but never
+  called and the "static" DLL kept calling `winsqlite3.dll` (fixed 2026-12-10).
+  To check a build, look for `winsqlite3.dll` among the loaded modules, not at
+  the SQLite version (Windows can ship the same one). The `"winsqlite3"` string
+  stays in the DLL, as data of the declares nothing calls.
 - **14** exports are data symbols or internal helpers with no public prototype
   (`sqlite3_version[]`, `sqlite3_temp_directory`, `sqlite3_data_directory`,
   `sqlite3_fts3_may_be_corrupt`, `sqlite3_unsupported_selecttrace`, and the
@@ -249,7 +254,7 @@ the export table of the OS-supplied `C:\Windows\System32\winsqlite3.dll`
 - Only a **curated core set of constants** is included (result codes, datatypes,
   text encodings, open/prepare flags, `SQLITE_STATIC`/`SQLITE_TRANSIENT`),
   split out into [src/sqlite3win32helper.bas](src/sqlite3win32helper.bas) —
-  the stubs module holds declares only (plus the `LongPtr` shim they need).
+  the stubs module holds declares and wrappers only (plus the `LongPtr` shim they need).
   The full constant set stays in `doc\sqlite3.h` per the instruction.
 
 ### VB6 (x86) / twinBASIC dual-target compatibility
@@ -269,7 +274,7 @@ The module compiles unchanged in VB6 (x86) and tB (x86/x64):
 - **UTF-8 marshaling** lives in `mdGlobals.bas`: `ToUtf8Array` (String → UTF-8
   `Byte()`) and `FromUtf8Array` (UTF-8 `Byte()` → String), over
   `WideCharToMultiByte`/`MultiByteToWideChar` with `CP_UTF8`. `sqlite3win32stubs.bas`
-  is kept declares-only.
+  is kept to declares and wrappers.
 - **`SQLITE_STATIC` / `SQLITE_TRANSIENT`** — `#If Win64 Then As LongPtr #Else As
   Long`. VB6 will not type a `Const` as an enum, and `-1` sign-extends correctly.
 - **The 8 CDecl/variadic exports are not declared at all** — keeps the module
@@ -597,7 +602,7 @@ test values.
 
 NB: engine versions (queried live via `SELECT sqlite_version()`): RC6.dll
 6.0.15 embeds **3.42.0**; the VBSQLite objects in [cobj/](cobj/)
-statically linked into the released TC6SQLite.dll are **3.51.1**. Those
+statically linked into the released TC6SQLite.dll are **3.53.4**. Those
 two are the fixed, compatibility-relevant engines — engine diffs are what
 surface test discrepancies. winsqlite3.dll (the dev/test path) is a
 moving target that changes with Windows servicing, so its version is
